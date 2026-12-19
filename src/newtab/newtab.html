@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Forest</title>
+    <link rel="stylesheet" href="newtab.css" />
+  </head>
+  <body>
+    <canvas id="forest"></canvas>
+    <!-- CRT visual filter overlay (pointer-events: none; toggled via .crt-on on body) -->
+    <div id="crt-overlay" aria-hidden="true"></div>
+    <div class="prestige-banner" id="prestige-banner" hidden></div>
+    <div class="battle-feedback" id="battle-feedback" hidden></div>
+    <!-- Onboarding modal overlay (first-run tutorial cards) -->
+    <div id="onboarding-overlay" hidden>
+      <div class="ob-card">
+        <h2 class="ob-title"></h2>
+        <div class="ob-body"></div>
+        <div class="ob-choices" hidden></div>
+        <button class="ob-next" type="button"></button>
+      </div>
+    </div>
+
+    <!-- Onboarding coachmark layer (pointer bubble anchored to a HUD button) -->
+    <div id="onboarding-coach" hidden>
+      <div class="ob-coach-bubble">
+        <p class="ob-coach-text"></p>
+        <button class="ob-next ob-coach-next" type="button"></button>
+        <span class="ob-coach-arrow"></span>
+      </div>
+    </div>
+
+    <div class="almanac-overlay" id="almanac-overlay" hidden>
+      <section
+        class="almanac-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="almanac-title"
+      >
+        <header class="almanac-header">
+          <div>
+            <h2 id="almanac-title">Almanac</h2>
+            <p>Prestige plants collected so far</p>
+          </div>
+          <button
+            class="almanac-close"
+            id="almanac-close"
+            type="button"
+            aria-label="Close almanac"
+          >
+            &times;
+          </button>
+        </header>
+
+        <div class="almanac-list" id="almanac-list"></div>
+      </section>
+    </div>
+
+    <div class="almanac-overlay animals-overlay" id="animals-overlay" hidden>
+      <section
+        class="almanac-panel animals-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="animals-title"
+      >
+        <header class="almanac-header">
+          <div>
+            <h2 id="animals-title">Animals</h2>
+            <p>Choose up to five for battle</p>
+          </div>
+          <button
+            class="almanac-close"
+            id="animals-close"
+            type="button"
+            aria-label="Close animals"
+          >
+            &times;
+          </button>
+        </header>
+
+        <div class="animals-layout">
+          <section class="animals-column" aria-labelledby="party-title">
+            <h3 id="party-title" class="animals-column-title">Current Party</h3>
+            <div class="almanac-list" id="party-list"></div>
+          </section>
+          <section class="animals-column" aria-labelledby="owned-animals-title">
+            <h3 id="owned-animals-title" class="animals-column-title">Owned Animals</h3>
+            <div class="almanac-list" id="animals-list"></div>
+          </section>
+        </div>
+      </section>
+    </div>
+
+    <div class="almanac-overlay pixel-editor-overlay" id="pixel-editor-overlay" hidden>
+      <section
+        class="almanac-panel pixel-editor-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pixel-editor-title"
+      >
+        <header class="almanac-header">
+          <div>
+            <h2 id="pixel-editor-title">Pixel Editor</h2>
+            <p>Redraw any sprite frame</p>
+          </div>
+          <button
+            class="almanac-close"
+            id="pixel-editor-close"
+            type="button"
+            aria-label="Close pixel editor"
+          >
+            &times;
+          </button>
+        </header>
+        <div class="pixel-editor-body" id="pixel-editor-body"></div>
+      </section>
+    </div>
+
+    <div class="almanac-overlay research-overlay" id="research-overlay" hidden>
+      <section
+        class="almanac-panel research-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="research-title"
+      >
+        <header class="almanac-header">
+          <div>
+            <h2 id="research-title">Field Guide</h2>
+            <p>Fill in the blanks to earn a Busy Badge</p>
+          </div>
+          <button
+            class="almanac-close"
+            id="research-close"
+            type="button"
+            aria-label="Close research"
+          >
+            &times;
+          </button>
+        </header>
+        <div class="research-body" id="research-body"></div>
+      </section>
+    </div>
+
+    <div class="almanac-overlay settings-overlay" id="settings-overlay" hidden>
+      <section
+        class="almanac-panel settings-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-title"
+      >
+        <header class="almanac-header">
+          <div>
+            <h2 id="settings-title">Settings</h2>
+            <p>Tracking, whitelist &amp; focus options</p>
+          </div>
+          <button
+            class="almanac-close"
+            id="settings-close"
+            type="button"
+            aria-label="Close settings"
+          >
+            &times;
+          </button>
+        </header>
+
+        <div class="settings-body">
+
+          <section class="scard" id="settings-focus-options-card">
+            <h2>Focus Options</h2>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="toggle-label">Idle Activity Tracking</span>
+                <span class="toggle-desc">
+                  On by itself, earns PP from general keyboard or mouse activity.
+                  When Whitelisted Website Tracking is also on, approved sites only
+                  count while you are active. Activity pauses after
+                  <label class="idle-threshold-control" for="settings-idle-threshold">
+                    <input
+                      type="number"
+                      id="settings-idle-threshold"
+                      class="inline-number-input"
+                      min="15"
+                      max="3600"
+                      value="120"
+                    />
+                    seconds without keyboard or mouse activity.
+                  </label>
+                </span>
+              </div>
+              <button
+                class="toggle-btn"
+                id="settings-idle-tracker-toggle"
+                role="switch"
+                aria-checked="true"
+                type="button"
+              ></button>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="toggle-label">Whitelisted Website Tracking</span>
+                <span class="toggle-desc">
+                  Earn PP while Chrome is focused on an approved site. If Idle
+                  Activity Tracking is off, keyboard or mouse activity is not required.
+                </span>
+              </div>
+              <button
+                class="toggle-btn"
+                id="settings-whitelist-tracking-toggle"
+                role="switch"
+                aria-checked="true"
+                type="button"
+              ></button>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <h3 class="subsection-title">Task Mode</h3>
+            <p class="hint">
+              Lock in a timed focus session. PP is earned for the full timer,
+              regardless of your normal Focus Options. When the timer ends, your
+              normal Focus Options resume.
+            </p>
+
+            <div class="task-row">
+              <label class="task-label" for="settings-task-duration">Task Duration (minutes)</label>
+              <input
+                type="number"
+                id="settings-task-duration"
+                class="task-duration-input"
+                min="1"
+                max="480"
+                value="25"
+              />
+            </div>
+
+            <div class="task-activity-row">
+              <label class="task-label" for="settings-task-activity">Activity</label>
+              <input
+                type="text"
+                id="settings-task-activity"
+                class="task-activity-input"
+                placeholder="What are you working on?"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="120"
+              />
+            </div>
+
+            <div class="task-actions">
+              <button id="settings-cancel-task-btn" class="btn-ghost cancel-task-btn" type="button" disabled>
+                Cancel Current Task
+              </button>
+              <button id="settings-lock-in-btn" class="btn-secondary lock-in-btn" type="button">Lock In Task</button>
+              <button id="settings-save-settings-btn" class="btn-primary" type="button">Save Settings</button>
+            </div>
+
+            <p id="settings-focus-status" class="focus-status" hidden></p>
+          </section>
+
+          <section class="scard">
+            <h2>What should we count?</h2>
+            <p class="hint">
+              Time on these sites can grow your forest when Whitelisted Website
+              Tracking is enabled. Subdomains are included automatically (e.g.
+              <code>github.com</code> also covers <code>gist.github.com</code>).
+            </p>
+            <div class="chips" id="settings-chips"></div>
+            <div class="add-row">
+              <input
+                id="settings-domain-input"
+                class="domain-input"
+                type="text"
+                placeholder="e.g. notion.so or *.example.com"
+                spellcheck="false"
+                autocomplete="off"
+              />
+              <button id="settings-add-btn" class="btn-primary" type="button">Add</button>
+              <button id="settings-add-current-btn" class="btn-secondary" type="button">+ current site</button>
+            </div>
+            <p class="error" id="settings-error" hidden></p>
+            <div class="restore-row">
+              <button id="settings-restore-btn" class="btn-ghost" type="button">Restore defaults</button>
+            </div>
+          </section>
+
+          <section class="scard">
+            <h2>How fast does the forest grow?</h2>
+            <div class="rate-grid">
+              <div class="rate-item">
+                <span class="rate-big" id="settings-rate-per-min"></span>
+                <span class="rate-label">PP per minute</span>
+              </div>
+              <div class="rate-item">
+                <span class="rate-big" id="settings-rate-per-hour"></span>
+                <span class="rate-label">PP per hour</span>
+              </div>
+              <div class="rate-item">
+                <span class="rate-big" id="settings-rate-full-hours"></span>
+                <span class="rate-label">hours to fill the forest</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="scard">
+            <h2>Your Productivity</h2>
+            <p id="settings-productivity-empty" class="hint">No productive time recorded yet — start growing your forest!</p>
+            <div id="settings-productivity-stats" hidden>
+              <div class="rate-grid">
+                <div class="rate-item">
+                  <span class="prod-big" id="settings-prod-total-time"></span>
+                  <span class="rate-label">total all-time</span>
+                </div>
+                <div class="rate-item">
+                  <span class="prod-big" id="settings-prod-focus-time"></span>
+                  <span class="rate-label">focus time</span>
+                </div>
+                <div class="rate-item">
+                  <span class="prod-big" id="settings-prod-task-time"></span>
+                  <span class="rate-label">task time</span>
+                </div>
+              </div>
+              <div id="settings-prod-activities" hidden>
+                <p class="prod-activities-heading">Activities</p>
+                <div id="settings-prod-activity-list"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="scard">
+            <h2>Display</h2>
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="toggle-label">CRT Filter</span>
+                <span class="toggle-desc">
+                  Adds retro scanlines, screen curvature, and a phosphor glow
+                  over the whole forest. Pure vibes.
+                </span>
+              </div>
+              <button
+                class="toggle-btn"
+                id="settings-crt-toggle"
+                role="switch"
+                aria-checked="false"
+                type="button"
+              ></button>
+            </div>
+          </section>
+
+          <section class="scard scard--danger">
+            <h2>Reset Progress</h2>
+            <p class="hint">Permanently wipes all forest progress, plants, animals, and PP. This cannot be undone.</p>
+            <button id="settings-reset-progress-btn" class="btn-danger" type="button">Reset progress</button>
+          </section>
+
+        </div>
+      </section>
+    </div>
+
+    <div class="hud">
+      <div class="pp-disabled-warning" id="pp-disabled-warning" hidden>
+        ⚠ PP generation disabled
+      </div>
+<div class="task-timer" id="task-timer" hidden>
+        ⏱ <span id="task-remaining"></span>
+      </div>
+      <div class="growing" id="growing" hidden>
+        🌿 growing — <span id="growing-domain"></span>
+      </div>
+      <div class="readout">
+        <span class="pp" id="pp">0</span>
+        <span class="label">PP banked</span>
+      </div>
+      <div class="readout subtle">
+        <span id="today">0</span> today · <span id="earned">0</span> earned ·
+        <span id="count">0</span> planted
+      </div>
+      <div class="readout subtle" id="prestige-row" hidden>
+        prestige <span id="prestige-count">0</span>
+      </div>
+      <div class="readout subtle" id="badge-row" title="Busy Badges earned from completed research">
+        &#128212; <span id="badge-count">0</span> Busy Badges
+      </div>
+      <div class="debug-row">
+        <button id="addpp" class="addpp" title="Debug stand-in for real tracking. Shift-click for a big boost.">
+          + PP
+        </button>
+        <button id="reset" class="reset" title="Reset all progress back to a bare field.">
+          reset
+        </button>
+        <button id="unlock-all" class="unlock-all" title="Temporary dev helper: unlock every plant and animal.">
+          unlock all
+        </button>
+        <button id="onboarding-skip-dev" class="unlock-all" title="TODO(remove before release): skip tutorial and grant a random reward.">
+          skip intro
+        </button>
+        <button id="daynight" class="unlock-all" title="Temporary dev helper: cycle the sky between the real clock, noon, and midnight.">
+          light: auto
+        </button>
+        <button id="weather" class="unlock-all" title="Temporary dev helper: cycle cloud cover between the live weather, clear, cloudy, and overcast.">
+          sky: auto
+        </button>
+        <button id="almanac" class="settings" title="Open almanac" aria-label="Open almanac">
+          &#128214;
+        </button>
+        <button id="animals" class="settings" title="Animals and party" aria-label="Open animals and party">&#128062;</button>
+        <button id="pixel-editor" class="settings" title="Pixel art editor" aria-label="Open pixel art editor">&#127912;</button>
+        <button id="battle" class="settings" title="Battle" aria-label="Open battle">&#9876;</button>
+        <!-- A6: ♫ MIDI button intentionally hidden for Chrome store ship.
+             The full MIDI/ear-training panel, instrument controls, and all JS remain
+             intact below. Re-enable by restoring this button element:
+               <button id="midi" class="settings" title="Play MIDI keyboard" aria-label="Open MIDI keyboard player">&#9835;</button>
+        -->
+        <button id="sky-open" class="settings" title="Explore the night sky" aria-label="Open stargazing view">&#128301;</button>
+        <button id="settings" class="settings" title="Open settings">⚙</button>
+      </div>
+    </div>
+
+    <!-- Sky stargaze rail — fixed upper-right panel, visible only during stargaze.
+         Zoom slider, sky-feature toggles, and the exit/close button live here. -->
+    <div id="sky-rail" hidden>
+      <button id="sky-rail-close" class="sky-rail-btn sky-rail-btn--close" title="Exit stargaze" aria-label="Exit stargaze"><span class="sky-rail-icon" aria-hidden="true">&#10005;</span><span class="sky-rail-label">EXIT SKY</span></button>
+      <div class="sky-rail-divider"></div>
+      <label class="sky-rail-zoom-row">
+        <span aria-hidden="true">&#128269;</span>
+        <input
+          id="sky-zoom"
+          class="sky-zoom-slider sky-rail-zoom-slider"
+          type="range"
+          min="1"
+          max="6"
+          step="0.25"
+          value="1"
+          aria-label="Sky zoom"
+        />
+        <span id="sky-zoom-value" class="sky-rail-zoom-value">1x</span>
+      </label>
+      <div class="sky-rail-divider"></div>
+      <button id="star-labels" class="sky-rail-btn" title="Toggle star names" aria-label="Toggle star name labels"><span class="sky-rail-icon" aria-hidden="true">&#10022;</span><span class="sky-rail-label">NAMES</span></button>
+      <button id="messier" class="sky-rail-btn active" title="Toggle Messier objects" aria-label="Toggle Messier objects"><span class="sky-rail-icon" aria-hidden="true">&#127756;</span><span class="sky-rail-label">MESSIER</span></button>
+      <button id="constellations" class="sky-rail-btn active" title="Toggle constellation lines" aria-label="Toggle constellation lines"><span class="sky-rail-icon" aria-hidden="true">&#9734;</span><span class="sky-rail-label">LINES</span></button>
+      <button id="constellation-names" class="sky-rail-btn" title="Toggle constellation names" aria-label="Toggle constellation name labels"><span class="sky-rail-icon" aria-hidden="true">&#10022;</span><span class="sky-rail-label">CON NAMES</span></button>
+    </div>
+
+    <div class="midi-overlay" id="midi-overlay" hidden>
+      <section class="midi-panel" role="dialog" aria-modal="true" aria-labelledby="midi-title">
+        <header class="midi-header">
+          <div>
+            <h2 id="midi-title">MIDI Keyboard</h2>
+            <p id="midi-device-info">No MIDI keyboard detected</p>
+          </div>
+          <button class="midi-close" id="midi-close" type="button" aria-label="Close MIDI keyboard">
+            &times;
+          </button>
+        </header>
+        <div class="midi-piano-wrap">
+          <canvas id="midi-piano"></canvas>
+        </div>
+        <div class="midi-train">
+          <div class="midi-train-mode" role="group" aria-label="Exercise">
+            <button class="midi-train-btn midi-train-mode-btn active" id="train-ex-intervals" type="button">Intervals</button>
+            <button class="midi-train-btn midi-train-mode-btn" id="train-ex-chords" type="button">Chords</button>
+          </div>
+          <div class="midi-train-mode" role="group" aria-label="Playback style">
+            <button class="midi-train-btn midi-train-mode-btn" id="train-mode-harmonic" type="button">Together</button>
+            <button class="midi-train-btn midi-train-mode-btn active" id="train-mode-melodic" type="button">In a row</button>
+          </div>
+          <div class="midi-train-mode" id="train-interval-level-group" role="group" aria-label="Level">
+            <button class="midi-train-btn midi-train-mode-btn active" id="train-level-1" type="button" data-level="1" title="Scale degrees against a fixed tonic">1 Degrees</button>
+            <button class="midi-train-btn midi-train-mode-btn" id="train-level-2" type="button" data-level="2" title="Any interval between two notes of the key">2 In-key</button>
+            <button class="midi-train-btn midi-train-mode-btn" id="train-level-3" type="button" data-level="3" title="Minor &amp; chromatic intervals, no key">3 Minor</button>
+            <button class="midi-train-btn midi-train-mode-btn" id="train-level-4" type="button" data-level="4" title="Every interval, any root">4 All</button>
+          </div>
+          <div class="midi-train-mode" id="train-chord-level-group" role="group" aria-label="Chord scope" hidden>
+            <button class="midi-train-btn midi-train-mode-btn active" data-chord-level="diatonic" type="button" title="All 7 triads from a major key — major, minor, and diminished">Diatonic</button>
+            <button class="midi-train-btn midi-train-mode-btn" data-chord-level="free" type="button" title="Random root, any of the three triad qualities">Free</button>
+          </div>
+          <div class="midi-train-mode" role="group" aria-label="Key primer">
+            <button class="midi-train-btn midi-train-mode-btn active" id="train-primer" type="button" title="Play an I–IV–V–I cadence to set the key before each tonal round">Primer: on</button>
+            <button class="midi-train-btn" id="train-key" type="button" title="Replay the key cadence">&#9834; Key</button>
+          </div>
+          <div class="midi-train-mode" id="train-answer-mode-group" role="group" aria-label="Answer mode">
+            <button class="midi-train-btn midi-train-mode-btn active" data-answer-mode="reproduce" type="button">Reproduce</button>
+            <button class="midi-train-btn midi-train-mode-btn" data-answer-mode="name" type="button">Name it</button>
+          </div>
+          <div class="midi-train-mode" role="group" aria-label="Direction">
+            <button class="midi-train-btn midi-train-mode-btn active" data-direction="asc" type="button">&#8593; Asc</button>
+            <button class="midi-train-btn midi-train-mode-btn" data-direction="desc" type="button">&#8595; Desc</button>
+            <button class="midi-train-btn midi-train-mode-btn" data-direction="both" type="button">&#8597; Both</button>
+          </div>
+          <div class="midi-train-buttons">
+            <button class="midi-train-btn primary" id="train-new" type="button">Start Round</button>
+            <button class="midi-train-btn" id="train-replay" type="button" title="Hear the interval again">&#8635; Replay</button>
+            <button class="midi-train-btn lockin" id="train-lockin" type="button" title="Grade your two notes" disabled>Lock In Answer</button>
+          </div>
+          <div class="midi-train-mc" id="train-mc" hidden></div>
+          <p class="midi-train-score" id="train-score"></p>
+          <p class="midi-train-status" id="train-status">Press "Start Round" to begin.</p>
+          <p class="midi-train-stats" id="train-stats"></p>
+        </div>
+        <div class="midi-controls">
+          <div class="midi-instruments" role="group" aria-label="Instrument">
+            <button class="midi-inst-btn active" data-inst="woodwind" title="8-bit Woodwind — square wave, soft attack">WOODWIND</button>
+            <button class="midi-inst-btn"          data-inst="strings"  title="8-bit Strings — sawtooth wave, buzzy chiptune">STRINGS</button>
+            <button class="midi-inst-btn"          data-inst="bass"     title="8-bit Bass — triangle wave, smooth retro bass">BASS</button>
+            <button class="midi-inst-btn"          data-inst="lead"     title="8-bit Lead — square wave, instant attack arcade tone">LEAD</button>
+          </div>
+          <label class="midi-vol-label">
+            Vol
+            <input type="range" id="midi-volume" min="0" max="100" value="70" class="midi-vol-slider">
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <!-- Battle command bar — overlays only the bottom of the canvas -->
+    <div id="battle-bar" hidden>
+      <button class="battle-close" id="battle-close" type="button" aria-label="Close battle">&times;</button>
+      <div class="battle-log-wrap" id="battle-log-wrap">
+        <div class="battle-log-resize" id="battle-log-resize" title="Drag to resize"></div>
+        <div class="battle-log" id="battle-log"></div>
+        <button class="battle-log-toggle" id="battle-log-toggle" type="button" aria-label="Collapse battle log" title="Collapse">−</button>
+      </div>
+      <div class="battle-controls" id="battle-controls">
+        <p class="battle-phase-label" id="battle-phase-label"></p>
+        <div class="battle-options" id="battle-options" hidden>
+          <div class="battle-option-group" role="group" aria-label="Battle mode">
+            <span class="battle-option-label">Mode</span>
+            <button class="battle-btn battle-opt" id="battle-mode-normal" type="button" title="No drills — your party fights on its own">Normal</button>
+            <button class="battle-btn battle-opt" id="battle-mode-ear-training" type="button" title="Ear training drills — intervals, chords, and more">Ear Training</button>
+          </div>
+          <div id="battle-ear-training-submenu" hidden>
+            <div class="battle-option-group" role="group" aria-label="Ear training type">
+              <button class="battle-btn battle-opt" id="battle-mode-free" type="button" title="Pick your own drill mix, no progression">Free Play</button>
+              <button class="battle-btn battle-opt" id="battle-mode-journey" type="button" title="Structured ear-training levels — win to advance">Journey</button>
+            </div>
+          </div>
+          <div class="battle-ear-modes" id="battle-ear-modes" hidden>
+            <div class="battle-option-group" role="group" aria-label="Ear training modes">
+              <button class="battle-btn battle-opt" id="battle-ex-intervals" type="button">Intervals</button>
+              <button class="battle-btn battle-opt" id="battle-ex-chords" type="button">Chord Mode</button>
+            </div>
+            <p class="battle-ear-error" id="battle-ear-error" hidden>Select an ear training mode.</p>
+          </div>
+          <div class="battle-journey" id="battle-journey" hidden>
+            <p class="battle-journey-stage" id="battle-journey-stage"></p>
+            <div class="battle-option-group">
+              <button class="battle-btn battle-journey-arrow" id="battle-journey-prev" type="button" aria-label="Previous level">&#9664;</button>
+              <div class="battle-journey-level">
+                <span class="battle-journey-name" id="battle-journey-name"></span>
+                <span class="battle-journey-stars" id="battle-journey-stars"></span>
+              </div>
+              <button class="battle-btn battle-journey-arrow" id="battle-journey-next" type="button" aria-label="Next level">&#9654;</button>
+            </div>
+            <p class="battle-journey-blurb" id="battle-journey-blurb"></p>
+          </div>
+        </div>
+        <div class="battle-mc" id="battle-mc" hidden></div>
+        <div class="battle-action-row" id="battle-action-row">
+          <button class="battle-btn battle-btn--primary" id="battle-start" type="button" hidden>Start</button>
+          <button class="battle-btn" id="battle-replay" type="button" title="Hear it again, one note at a time" hidden>&#8635; In a row</button>
+          <button class="battle-btn" id="battle-replay-together" type="button" title="Hear it again, all together" hidden>&#9834; Together</button>
+          <button class="battle-btn" id="battle-key" type="button" title="Replay the key cadence" hidden>&#9834; Key</button>
+        </div>
+        <div class="battle-instrument-picker" id="battle-instrument-picker" role="group" aria-label="Instrument" hidden>
+          <button class="battle-btn battle-opt battle-inst-btn" data-inst="woodwind" type="button" title="8-bit Woodwind — square wave, soft attack">Woodwind</button>
+          <button class="battle-btn battle-opt battle-inst-btn" data-inst="strings" type="button" title="8-bit Strings — sawtooth wave, buzzy chiptune">Strings</button>
+          <button class="battle-btn battle-opt battle-inst-btn" data-inst="bass" type="button" title="8-bit Bass — triangle wave, smooth retro bass">Bass</button>
+          <button class="battle-btn battle-opt battle-inst-btn" data-inst="lead" type="button" title="8-bit Lead — square wave, instant attack arcade tone">Lead</button>
+        </div>
+      </div>
+      <div class="battle-result" id="battle-result" hidden>
+        <p class="battle-result-text" id="battle-result-text"></p>
+        <p class="battle-result-stars" id="battle-result-stars" hidden></p>
+        <div class="battle-result-btns">
+          <button class="battle-btn battle-btn--primary" id="battle-next-level" type="button" hidden>Next Level</button>
+          <button class="battle-btn" id="battle-again" type="button">Battle Again</button>
+          <button class="battle-btn" id="battle-result-close" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="newtab.js"></script>
+  </body>
+</html>

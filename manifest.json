@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Productive Forest",
+  "version": "0.1.0",
+  "description": "Open a new tab and you're in your forest. Time on productive sites quietly grows a calm pixel-art woodland.",
+  "action": {
+    "default_title": "Open your forest"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+F" },
+      "description": "Open your forest"
+    }
+  },
+  "background": {
+    "service_worker": "src/background/background.js",
+    "type": "module"
+  },
+  "permissions": ["storage", "tabs", "idle", "alarms"]
+}

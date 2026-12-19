@@ -1,0 +1,10 @@
+{
+  "name": "productive-forest",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A calm pixel-art forest that grows from your productive browsing time. Chrome extension (Manifest V3), no build step.",
+  "scripts": {
+    "test": "node --test"
+  }
+}
