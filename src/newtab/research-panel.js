@@ -7,11 +7,13 @@
 // createResearchView({ category, item, displayName, getProgress, setProgress })
 //   getProgress() -> current normalized progress object
 //   setProgress(next) -> persist it (the host updates storage + the badge HUD)
+//   onTypeArticle(title) -> optional: open the typing panel on that article
 // Returns a DOM node. The node reads/writes only through those two seams.
 
 import {
   schemaFor,
   wikipediaUrl,
+  wikipediaTitle,
   prefillValues,
   filledBlankCount,
   entryComplete,
@@ -21,7 +23,7 @@ import {
   lockInEntry,
 } from "../research/research.js";
 
-export function createResearchView({ category, item, displayName, getProgress, setProgress }) {
+export function createResearchView({ category, item, displayName, getProgress, setProgress, onTypeArticle }) {
   const schema = schemaFor(category);
   const itemKey = itemKeyFor(category, item);
   const root = document.createElement("div");
@@ -35,6 +37,7 @@ export function createResearchView({ category, item, displayName, getProgress, s
   const key = entryKey(category, itemKey);
   const name = item?.common || (displayName ? displayName(itemKey) : itemKey);
   const url = wikipediaUrl(category, item);
+  const articleTitle = wikipediaTitle(category, item);
   const prefill = prefillValues(category, item);
 
   // Working copy of the draft values (saved back through setProgress on input).
@@ -90,6 +93,17 @@ export function createResearchView({ category, item, displayName, getProgress, s
       link.rel = "noopener noreferrer";
       link.textContent = "📖 Open Wikipedia";
       root.appendChild(link);
+    }
+
+    // Type the same article to grow the forest.
+    if (articleTitle && typeof onTypeArticle === "function") {
+      const typeBtn = document.createElement("button");
+      typeBtn.type = "button";
+      typeBtn.className = "research-wiki research-type-btn";
+      typeBtn.textContent = "✍ Type this article";
+      typeBtn.title = `Type the "${articleTitle}" article to grow your forest`;
+      typeBtn.addEventListener("click", () => onTypeArticle(articleTitle));
+      root.appendChild(typeBtn);
     }
 
     if (locked && !editing) {

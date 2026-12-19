@@ -39,7 +39,14 @@ import {
   loadResearch,
   saveResearch,
   subscribeResearch,
+  loadContributions,
+  saveContributions,
+  loadLifetime,
+  saveLifetime,
 } from "../adapters/storage.js";
+import { createTypingPanel } from "./typing-panel.js";
+import { addReadingContribution } from "../core/productivity.js";
+import { ppForChars, TYPING_STEPS_PER_WORD } from "../typing/typing.js";
 import { createOnboarding } from "./onboarding.js";
 import { createRenderer } from "../render/renderer.js";
 import {
@@ -186,6 +193,7 @@ let stargazeNightForced = false;
 
 function enterStargaze({ forceNight = true } = {}) {
   stargazeActive = true;
+  document.body.classList.add("stargazing");
   if (forceNight) {
     stargazeNightForced = true;
     renderer.setDayNightPhase(0.75); // jump to midnight so stars are immediately visible
@@ -200,6 +208,7 @@ function exitStargaze() {
   }
   renderer.resumeSkyAutomation?.();
   stargazeActive = false;
+  document.body.classList.remove("stargazing");
   if (skyRail) skyRail.hidden = true;
 }
 
@@ -804,6 +813,7 @@ const els = {
     prodTotalTime: document.getElementById("settings-prod-total-time"),
     prodFocusTime: document.getElementById("settings-prod-focus-time"),
     prodTaskTime: document.getElementById("settings-prod-task-time"),
+    prodWordsTyped: document.getElementById("settings-prod-words-typed"),
     prodActivities: document.getElementById("settings-prod-activities"),
     prodActivityList: document.getElementById("settings-prod-activity-list"),
     resetProgressBtn: document.getElementById("settings-reset-progress-btn"),
@@ -1041,6 +1051,13 @@ function buildResearchView(category, item) {
     displayName,
     getProgress: getResearchProgress,
     setProgress: setResearchProgress,
+    onTypeArticle: (title) => {
+      closeResearchModal();
+      if (almanacPanel.isOpen()) almanacPanel.close();
+      if (animalsPanel.isOpen()) animalsPanel.close();
+      closeStarPanel();
+      typingPanel.openArticle(title);
+    },
   });
 }
 
@@ -1199,6 +1216,7 @@ els.pixelEditor.addEventListener("click", () => {
 
 window.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
+    if (typingPanel.isOpen()) typingPanel.close();
     closeStarPanel();
     if (almanacPanel.isOpen()) almanacPanel.close();
     if (animalsPanel.isOpen()) animalsPanel.close();
@@ -1478,6 +1496,86 @@ const battleController = createBattleController({
   playTone: earTrainingPanel.playTone,
   playPrimer: earTrainingPanel.playPrimer,
   setInstrument: earTrainingPanel.setInstrument,
+});
+
+// ── Typing ────────────────────────────────────────────────────────────────────
+// Read by typing: every correct word is credited as PP and spent right away on
+// growth near where you're facing, and the reading is recorded on this forest's
+// history. In the extension the service worker (single writer) does the earn;
+// in the dev preview there is no worker, so it happens locally.
+
+let devContributions = null; // dev-preview only: this forest's history so far
+let devLifetime = null;      // dev-preview only: all-time history (Settings reads it)
+
+function typingFocus() {
+  return { x: renderer.getHeading(), halfWidth: renderer.getViewHalfWidth() * 0.85 };
+}
+
+async function creditTyping(credit) {
+  const focus = typingFocus();
+  if (hasRuntime) {
+    chrome.runtime.sendMessage({ type: "typing-earn", ...credit, focus }).catch(() => {});
+    return;
+  }
+  const pp = ppForChars(credit.chars);
+  if (pp <= 0) return;
+  if (devContributions == null) {
+    devContributions = (await loadContributions()) ?? { focusPP: 0, domains: [], tasks: [], reading: [] };
+  }
+  if (devLifetime == null) {
+    devLifetime = (await loadLifetime()) ?? { focusPP: 0, domains: [], tasks: [], reading: [] };
+  }
+  devContributions = addReadingContribution(devContributions, { ...credit, pp });
+  devLifetime = addReadingContribution(devLifetime, { ...credit, pp });
+  const prev = state.prestigeCount ?? 0;
+  const prevState = state;
+  state = earn(state, pp, { maxSteps: TYPING_STEPS_PER_WORD * Math.max(1, credit.words), focus });
+  if (isForestComplete(state)) {
+    state = prestige(state, { contributions: devContributions });
+    devContributions = { focusPP: 0, domains: [], tasks: [], reading: [] };
+  }
+  updateHud();
+  if ((state.prestigeCount ?? 0) > prev) {
+    showPrestigeBanner(state.prestigeCount);
+    applyPrestigeRewardGlow(prevState, state);
+  }
+  saveState(state);
+  saveContributions(devContributions);
+  saveLifetime(devLifetime);
+}
+
+const typingPanel = createTypingPanel({
+  els: {
+    dock: document.getElementById("typing-dock"),
+    openBtn: document.getElementById("typing-open"),
+    chooser: document.getElementById("typing-chooser"),
+    chooserClose: document.getElementById("typing-chooser-close"),
+    continueRow: document.getElementById("typing-continue-row"),
+    searchForm: document.getElementById("typing-search-form"),
+    search: document.getElementById("typing-search"),
+    random: document.getElementById("typing-random"),
+    topics: document.getElementById("typing-topics"),
+    books: document.getElementById("typing-books"),
+    status: document.getElementById("typing-status"),
+    reader: document.getElementById("typing-reader"),
+    source: document.getElementById("typing-source"),
+    sectionSelect: document.getElementById("typing-section"),
+    stats: document.getElementById("typing-stats"),
+    skip: document.getElementById("typing-skip"),
+    change: document.getElementById("typing-change"),
+    close: document.getElementById("typing-close"),
+    passage: document.getElementById("typing-passage"),
+    figure: document.getElementById("typing-figure"),
+    figureImg: document.getElementById("typing-figure-img"),
+    figureCaption: document.getElementById("typing-figure-caption"),
+    input: document.getElementById("typing-input"),
+  },
+  onCredit: (credit) => { creditTyping(credit); },
+});
+
+document.getElementById("typing-open")?.addEventListener("click", () => {
+  if (typingPanel.isOpen()) typingPanel.close();
+  else typingPanel.open();
 });
 
 // ── Onboarding ────────────────────────────────────────────────────────────────

@@ -437,7 +437,14 @@ function pickPlantType(rng, forest) {
 //
 // Deterministic because it is seeded by (seed, stepCount); applyStep bumps
 // stepCount so the *following* plan draws from a fresh sub-stream.
-export function planNextStep(forest) {
+//
+// options.focus = { x, halfWidth } (world units, x on the same axis as plot.x /
+// the renderer's worldHeading) biases this step toward the slice of the ring the
+// player is looking at — typing uses it so each word visibly grows something on
+// screen. It only narrows the candidate set; if nothing in view qualifies the
+// step falls back to the whole ring, so a focused forest still completes.
+export function planNextStep(forest, options = {}) {
+  const inFocus = focusFilter(forest, options.focus);
   const occupied = new Set(forest.entities.map((e) => e.plot));
   const empties = [];
   for (let i = 0; i < forest.plots.length; i++) {
@@ -474,8 +481,10 @@ export function planNextStep(forest) {
     // "scatter" chance uses the full field so the ring never looks patchy.
     const scatterChance = lerp(SCATTER_PLANT_CHANCE_MIN, SCATTER_PLANT_CHANCE_MAX, occ);
     const scatter = rng() < scatterChance;
-    const candidateCount = scatter ? empties.length : Math.min(20, empties.length);
-    const plot = empties[Math.floor(rng() * candidateCount)];
+    const focused = inFocus ? empties.filter(inFocus) : [];
+    const pool = focused.length > 0 ? focused : empties;
+    const candidateCount = scatter || focused.length > 0 ? pool.length : Math.min(20, pool.length);
+    const plot = pool[Math.floor(rng() * candidateCount)];
     const type = pickPlantType(rng, forest);
     return {
       kind: 'plant',
@@ -485,7 +494,9 @@ export function planNextStep(forest) {
     };
   }
 
-  const e = growable[Math.floor(rng() * growable.length)];
+  const focusedGrowable = inFocus ? growable.filter((g) => inFocus(g.plot)) : [];
+  const growPool = focusedGrowable.length > 0 ? focusedGrowable : growable;
+  const e = growPool[Math.floor(rng() * growPool.length)];
   const toStage = e.stage + 1;
   return {
     kind: 'advance',
@@ -493,6 +504,22 @@ export function planNextStep(forest) {
     type: e.type,
     toStage,
     cost: scaleGrowthCost(ADVANCE_COST[e.type][toStage] * costScale),
+  };
+}
+
+// Shortest signed distance between two x positions around the ring.
+export function wrappedDeltaX(a, b) {
+  const half = WORLD_WIDTH / 2;
+  return ((a - b + half) % WORLD_WIDTH + WORLD_WIDTH) % WORLD_WIDTH - half;
+}
+
+// Returns a plot-index predicate for a { x, halfWidth } focus window, or null
+// when there is no usable focus.
+function focusFilter(forest, focus) {
+  if (!focus || !Number.isFinite(focus.x) || !(focus.halfWidth > 0)) return null;
+  return (plotIndex) => {
+    const p = forest.plots[plotIndex];
+    return p != null && Math.abs(wrappedDeltaX(p.x, focus.x)) <= focus.halfWidth;
   };
 }
 

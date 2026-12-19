@@ -118,6 +118,19 @@ function wikiTitleFromName(name) {
 // one (e.g. an unnamed star). Linking to one exact page is what lets the player
 // gather data without guessing the wrong species/object.
 export function wikipediaUrl(category, item) {
+  const title = wikipediaPageName(category, item);
+  if (!title) return null;
+  return `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`;
+}
+
+// The same article as a readable title ("Northern cardinal"), for loading it
+// into the typing panel. Null when wikipediaUrl would be null.
+export function wikipediaTitle(category, item) {
+  const page = wikipediaPageName(category, item);
+  return page ? page.replace(/_/g, " ") : null;
+}
+
+function wikipediaPageName(category, item) {
   let title = null;
   if (category === "plant" || category === "animal") {
     const type = typeof item === "string" ? item : item?.type;
@@ -130,8 +143,7 @@ export function wikipediaUrl(category, item) {
     const m = id && /^M(\d+)$/.exec(id);
     title = m ? `Messier_${m[1]}` : null;
   }
-  if (!title) return null;
-  return `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`;
+  return title || null;
 }
 
 // ── Item keys ───────────────────────────────────────────────────────────────

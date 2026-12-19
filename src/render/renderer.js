@@ -2492,6 +2492,9 @@ export function createRenderer(canvas) {
   function beginSkyInteraction() { sky.beginSkyInteraction(); }
   function resumeSkyAutomation() { sky.resumeSkyAutomation(); }
   function panSky(dxPx, dyPx, W) { sky.panSky(dxPx, dyPx, W); }
+  // Half the world-unit width of the visible slice of the ring (the typing
+  // panel uses it, with getHeading, to aim growth at what's on screen).
+  function getViewHalfWidth() { return VIEW_WIDTH / 2; }
   function hitTestStar(canvasX, canvasY) { return sky.hitTestStar(canvasX, canvasY); }
   function getMessierAt(canvasX, canvasY) { return sky.getMessierAt(canvasX, canvasY); }
 
@@ -2500,7 +2503,7 @@ export function createRenderer(canvas) {
     setStarCatalog, setStarLabels, setConstellationCatalog, setShowConstellationLines, setShowConstellationNames,
     setMessierCatalog, setShowMessier,
     setDayNightPhase, setCloudCoverOverride, setStargaze, setSkyZoom, beginSkyInteraction, resumeSkyAutomation, panSky,
-    panWorld, getHeading, setHeading, getHorizonY, isBattleActive, prefersHighFrameRate,
+    panWorld, getHeading, setHeading, getViewHalfWidth, getHorizonY, isBattleActive, prefersHighFrameRate,
     hitTestStar, getMessierAt,
     setCustomSprites,
   };

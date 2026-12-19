@@ -45,8 +45,24 @@ export function formatUnlockDate(timestamp) {
 function limitedActivityRows(entries, limit = 5) {
   if (entries.length <= limit) return entries;
   const visible = entries.slice(0, Math.max(1, limit - 1));
-  const otherPP = entries.slice(visible.length).reduce((sum, entry) => sum + entry.pp, 0);
-  return [...visible, { label: "Other", pp: otherPP }];
+  const rest = entries.slice(visible.length);
+  const otherPP = rest.reduce((sum, entry) => sum + entry.pp, 0);
+  const other = { label: "Other", pp: otherPP };
+  if (rest.every((entry) => Number.isFinite(entry.words))) {
+    other.words = rest.reduce((sum, entry) => sum + entry.words, 0);
+  }
+  return [...visible, other];
+}
+
+export function formatWordCount(words) {
+  const n = Math.max(0, Math.floor(Number(words) || 0));
+  return `${n.toLocaleString()} ${n === 1 ? "word" : "words"}`;
+}
+
+// Value shown on the right of an activity row: typed words for readings,
+// otherwise the time equivalent of the PP.
+function activityValueText(entry) {
+  return Number.isFinite(entry.words) ? formatWordCount(entry.words) : formatPPDuration(entry.pp);
 }
 
 function appendActivitySection(parent, title, entries) {
@@ -71,7 +87,7 @@ function appendActivitySection(parent, title, entries) {
 
     const time = document.createElement("span");
     time.className = "almanac-productivity-time";
-    time.textContent = formatPPDuration(entry.pp);
+    time.textContent = activityValueText(entry);
 
     row.append(label, time);
     section.appendChild(row);
@@ -113,6 +129,7 @@ export function buildProductivityDetail(history) {
     ["Focus", summary.totalFocusPP],
     ["Task", summary.taskPP],
   ];
+  if (summary.readingPP >= 1) statItems.push(["Typing", summary.readingPP]);
 
   for (const [labelText, pp] of statItems) {
     const item = document.createElement("div");
@@ -137,6 +154,7 @@ export function buildProductivityDetail(history) {
     focusEntries.sort((a, b) => b.pp - a.pp || a.label.localeCompare(b.label));
   }
 
+  appendActivitySection(wrap, "Read", summary.readingEntries);
   appendActivitySection(wrap, "Tasks", summary.taskEntries);
   appendActivitySection(wrap, "Focus", focusEntries);
 

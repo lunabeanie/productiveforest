@@ -52,7 +52,7 @@ export function spend(forest, pp, options = {}) {
   const steps = [];
 
   for (let i = 0; i < maxSteps; i++) {
-    const step = planNextStep(current);
+    const step = planNextStep(current, { focus: options.focus });
     if (step.kind === 'none') break; // forest is full and mature
     if (step.cost > remaining) break; // can't afford the next step yet
     current = applyStep(current, step);

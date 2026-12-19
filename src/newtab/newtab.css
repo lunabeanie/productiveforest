@@ -3820,3 +3820,236 @@ body.crt-on #crt-overlay {
 body.crt-on #forest {
   filter: saturate(1.15) contrast(1.08) brightness(0.96);
 }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   TYPING DOCK — read an article or book by typing it (src/newtab/typing-panel.js).
+   A pixel-skinned window docked top-centre over the sky, so the forest it grows
+   stays in full view below. The passage
+   itself uses a readable serif (body copy), the chrome uses the pixel font.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+.typing-dock {
+  position: fixed;
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  width: min(860px, calc(100vw - 32px));
+  z-index: 30;
+  color: var(--px-text);
+  background: rgba(13, 24, 16, 0.9);
+  border: 2px solid var(--px-ink);
+  box-shadow: inset 0 0 0 2px var(--px-edge), inset 0 0 0 4px rgba(13, 24, 16, 0.9), 0 0 0 0 transparent;
+  clip-path: var(--px-clip-4);
+  filter: drop-shadow(4px 4px 0 rgba(28, 20, 12, 0.55));
+  padding: 10px 14px 12px;
+  backdrop-filter: blur(3px);
+}
+.typing-dock[hidden] { display: none; }
+
+.typing-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  min-height: 28px;
+}
+.typing-head-title,
+.typing-label,
+.typing-stats {
+  font-family: var(--px-font);
+  font-size: var(--fs-8);
+  color: var(--px-text-dim);
+  letter-spacing: 0;
+}
+.typing-head-title { color: var(--px-gold); font-size: var(--fs-9); flex: 1; }
+.typing-label { margin: 10px 0 6px; }
+.typing-stats { margin-left: auto; white-space: nowrap; }
+
+.typing-source {
+  font-family: var(--px-font);
+  font-size: var(--fs-9);
+  color: var(--px-gold);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 1 auto;
+  min-width: 4em;
+  max-width: 32%;
+}
+.typing-source:hover { text-decoration: underline; }
+
+.typing-section {
+  font-family: var(--px-font);
+  font-size: var(--fs-7);
+  color: var(--px-cream-text);
+  background: var(--px-cream);
+  border: 2px solid var(--px-ink);
+  border-radius: 0;
+  padding: 3px 4px;
+  flex: 0 1 auto;
+  max-width: 24%;
+  min-width: 70px;
+}
+
+.typing-btn,
+.typing-icon-btn,
+.typing-chip,
+.typing-book {
+  font-family: var(--px-font);
+  font-size: var(--fs-7);
+  color: var(--px-cream-text);
+  background: var(--px-cream);
+  border: 2px solid var(--px-ink);
+  border-radius: 0;
+  clip-path: var(--px-clip-3);
+  box-shadow: inset 0 2px 0 var(--px-cream-hi), inset 0 -2px 0 var(--px-cream-sh);
+  padding: 5px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.typing-btn:hover,
+.typing-icon-btn:hover,
+.typing-chip:hover,
+.typing-book:hover { background: var(--px-cream-hi); }
+.typing-btn:active,
+.typing-chip:active,
+.typing-book:active { transform: translateY(1px); }
+.typing-btn--primary {
+  color: var(--px-text);
+  background: var(--px-green);
+  box-shadow: inset 0 2px 0 var(--px-green-bright), inset 0 -2px 0 #143018;
+}
+.typing-btn--primary:hover { background: var(--px-green-bright); }
+.typing-icon-btn { font-size: var(--fs-12); line-height: 1; padding: 3px 8px 4px; }
+
+.typing-search-row { display: flex; gap: 8px; }
+.typing-search {
+  flex: 1;
+  min-width: 0;
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  font-size: var(--fs-14);
+  color: var(--px-cream-text);
+  background: var(--px-cream-hi);
+  border: 2px solid var(--px-ink);
+  border-radius: 0;
+  padding: 6px 10px;
+  outline: none;
+}
+.typing-search:focus { box-shadow: 0 0 0 2px var(--px-gold); }
+
+.typing-continue-row:empty { display: none; }
+.typing-continue-row { margin-bottom: 8px; }
+.typing-chip--continue {
+  color: var(--px-ink);
+  background: var(--px-gold);
+  box-shadow: inset 0 2px 0 #f8e290, inset 0 -2px 0 var(--px-gold-deep);
+}
+.typing-chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.typing-books {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px;
+}
+.typing-book {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  white-space: normal;
+  padding: 7px 9px;
+}
+.typing-book-title { font-size: var(--fs-8); }
+.typing-book-author {
+  font-family: ui-rounded, "Segoe UI", system-ui, sans-serif;
+  font-size: var(--fs-10);
+  opacity: 0.75;
+}
+
+.typing-status {
+  margin: 10px 0 0;
+  font-family: var(--px-font);
+  font-size: var(--fs-8);
+  color: var(--px-text);
+}
+.typing-status.is-error { color: #ff8a80; }
+
+.typing-reader { position: relative; }
+.typing-body { display: flex; gap: 12px; align-items: stretch; }
+
+.typing-passage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: calc(1.6em * 4);
+  overflow: hidden;
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  font-size: var(--fs-18);
+  line-height: 1.6;
+  color: var(--px-text-dim);
+  cursor: text;
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.typing-passage .tp-rem { color: rgba(200, 230, 208, 0.55); }
+.typing-passage .tp-ok { color: var(--px-cream-hi); }
+.typing-passage .tp-err { color: #ffb4a8; background: rgba(200, 72, 72, 0.45); }
+.typing-passage .tp-miss { color: #ff8a80; text-decoration: underline wavy rgba(200, 72, 72, 0.8); }
+.typing-passage .tp-cur {
+  color: var(--px-gold);
+  box-shadow: inset 0 -3px 0 var(--px-gold);
+  animation: typing-caret 1s steps(2, start) infinite;
+}
+@keyframes typing-caret {
+  50% { box-shadow: inset 0 -3px 0 transparent; }
+}
+
+.typing-figure {
+  flex: 0 0 auto;
+  width: 150px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.typing-figure[hidden] { display: none; }
+.typing-figure img {
+  width: 150px;
+  height: calc(1.6em * 4 - 22px);
+  font-size: var(--fs-18);
+  object-fit: cover;
+  border: 2px solid var(--px-ink);
+  box-shadow: 0 0 0 2px var(--px-edge);
+  image-rendering: auto;
+  background: var(--px-panel-deep);
+}
+.typing-figure figcaption {
+  font-family: ui-rounded, "Segoe UI", system-ui, sans-serif;
+  font-size: var(--fs-6);
+  color: var(--px-text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The real input is invisible; the passage shows what you type. */
+.typing-input {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  resize: none;
+  pointer-events: none;
+}
+
+#typing-open.active { background: var(--px-gold); }
+
+/* While stargazing the sky is the point — get the dock out of the way. */
+body.stargazing .typing-dock { display: none; }

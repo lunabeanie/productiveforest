@@ -14,6 +14,8 @@
 import { ppFromActiveMs, createGameState, earn, spend, isForestComplete, migrateGameState, prestige, DRIP_MS, GROWTH_STEPS_PER_DRIP } from '../core/economy.js';
 import { isWhitelisted, domainOf, DEFAULT_WHITELIST } from '../core/whitelist.js';
 import { computeAccrual } from '../core/tracking.js';
+import { addReadingContribution } from '../core/productivity.js';
+import { ppForChars, TYPING_STEPS_PER_WORD } from '../typing/typing.js';
 import {
   loadState,
   saveState,
@@ -96,8 +98,12 @@ function withLock(fn) {
 }
 
 function emptyContributions() {
-  return { focusPP: 0, domains: [], tasks: [] };
+  return { focusPP: 0, domains: [], tasks: [], reading: [] };
 }
+
+// Most characters one typing-earn message may credit. The page sends one
+// message per finished word, so this only guards against a malformed message.
+const MAX_TYPING_CHARS_PER_MESSAGE = 400;
 
 // Return a new contributions object with `pp` added to the right bucket.
 // source: 'task' | 'focus'. domain is the qualifying hostname from resolveDomain
@@ -423,6 +429,51 @@ function cancelTaskMode() {
   });
 }
 
+// Typing: the forest page credits correctly typed words from a reading. Typing
+// always earns — it is explicit effort, like Task Mode, so it ignores Focus
+// Options — and it spends growth *immediately*, biased toward the slice of the
+// ring the player is facing (`focus`), so each word visibly grows something on
+// screen. Any PP the capped steps can't use stays banked and drips as usual.
+function typingEarn(msg) {
+  return withLock(async () => {
+    const now = Date.now();
+    const chars = Math.min(MAX_TYPING_CHARS_PER_MESSAGE, Math.max(0, Number(msg?.chars) || 0));
+    const words = Math.max(1, Math.floor(Number(msg?.words) || 1));
+    const pp = ppForChars(chars);
+    if (pp <= 0) return;
+
+    if (inMemoryContributions === undefined) {
+      inMemoryContributions = (await loadContributions()) ?? emptyContributions();
+    }
+    if (inMemoryLifetime === undefined) {
+      inMemoryLifetime = (await loadLifetime()) ?? emptyContributions();
+    }
+    const reading = {
+      title: msg?.title,
+      section: msg?.section,
+      source: msg?.source,
+      url: msg?.url,
+      pp,
+      words,
+    };
+    inMemoryContributions = addReadingContribution(inMemoryContributions, reading);
+    inMemoryLifetime = addReadingContribution(inMemoryLifetime, reading);
+
+    let state = migrateGameState((await loadState()) ?? createGameState());
+    state = earn(state, pp, { maxSteps: TYPING_STEPS_PER_WORD * words, focus: msg?.focus ?? null });
+
+    if (isForestComplete(state)) {
+      state = prestige(state, { contributions: inMemoryContributions });
+      inMemoryContributions = emptyContributions();
+    }
+
+    await saveState(state);
+    await saveContributions(inMemoryContributions);
+    await saveLifetime(inMemoryLifetime);
+    await updateStatus(now, inMemoryStatus?.domain ?? null, pp);
+  });
+}
+
 // Debug "+PP": the new-tab page routes its button here so the SW stays the
 // single writer. Credited as a flat earn, outside the time-tracking path.
 function debugEarn(amount) {
@@ -545,6 +596,10 @@ export function register() {
     }
     if (msg && msg.type === 'cancel-task-mode') {
       cancelTaskMode().then(() => sendResponse({ ok: true }));
+      return true;
+    }
+    if (msg && msg.type === 'typing-earn') {
+      typingEarn(msg).then(() => sendResponse({ ok: true }));
       return true;
     }
     if (msg && msg.type === 'grow-tick') {

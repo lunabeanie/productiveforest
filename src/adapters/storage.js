@@ -268,6 +268,20 @@ export function subscribeOnboarding(callback) {
   return onLocalKey(ONBOARDING_KEY, callback);
 }
 
+// ---- Reading bookmarks (viewer-side, typing panel) -------------------------
+// { last: { kind: 'wiki'|'book', id }, works: { [workKey]: { section, para } } }
+// Where you left off in each article/book. Never affects core game state.
+
+const READING_PROGRESS_KEY = 'productive-forest:reading-progress';
+
+export async function loadReadingProgress() {
+  return loadLocal(READING_PROGRESS_KEY);
+}
+
+export async function saveReadingProgress(data) {
+  return saveLocal(READING_PROGRESS_KEY, data);
+}
+
 // ---- Shared local-storage plumbing -----------------------------------------
 
 async function loadLocal(key) {

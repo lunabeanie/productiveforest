@@ -321,6 +321,10 @@
                   <span class="prod-big" id="settings-prod-task-time"></span>
                   <span class="rate-label">task time</span>
                 </div>
+                <div class="rate-item">
+                  <span class="prod-big" id="settings-prod-words-typed"></span>
+                  <span class="rate-label">words typed</span>
+                </div>
               </div>
               <div id="settings-prod-activities" hidden>
                 <p class="prod-activities-heading">Activities</p>
@@ -359,9 +363,50 @@
       </section>
     </div>
 
+    <!-- Typing dock: read an article or book by typing it; each correct word
+         grows the forest. Wired by src/newtab/typing-panel.js. -->
+    <div class="typing-dock" id="typing-dock" hidden>
+      <div class="typing-chooser" id="typing-chooser">
+        <div class="typing-head">
+          <span class="typing-head-title">&#9997; What do you want to read?</span>
+          <button class="typing-icon-btn" id="typing-chooser-close" type="button" title="Close" aria-label="Close typing panel">&times;</button>
+        </div>
+        <div class="typing-continue-row" id="typing-continue-row"></div>
+        <form class="typing-search-row" id="typing-search-form">
+          <input id="typing-search" class="typing-search" type="text" placeholder="Any Wikipedia article&hellip;" autocomplete="off" spellcheck="false" />
+          <button class="typing-btn typing-btn--primary" type="submit">Type it</button>
+          <button class="typing-btn" id="typing-random" type="button" title="A random readable article">&#127922; Random</button>
+        </form>
+        <div class="typing-label">Wikipedia</div>
+        <div class="typing-chip-row" id="typing-topics"></div>
+        <div class="typing-label">Books</div>
+        <div class="typing-books" id="typing-books"></div>
+        <p class="typing-status" id="typing-status" hidden></p>
+      </div>
+
+      <div class="typing-reader" id="typing-reader" hidden>
+        <div class="typing-head">
+          <a class="typing-source" id="typing-source" target="_blank" rel="noopener noreferrer"></a>
+          <select class="typing-section" id="typing-section" aria-label="Section"></select>
+          <span class="typing-stats" id="typing-stats"></span>
+          <button class="typing-btn" id="typing-skip" type="button" title="Skip this paragraph">Skip &#9197;</button>
+          <button class="typing-btn" id="typing-change" type="button" title="Pick something else to read">Change</button>
+          <button class="typing-icon-btn" id="typing-close" type="button" title="Close (progress is saved)" aria-label="Close typing panel">&times;</button>
+        </div>
+        <div class="typing-body">
+          <div class="typing-passage" id="typing-passage"></div>
+          <figure class="typing-figure" id="typing-figure" hidden>
+            <img id="typing-figure-img" alt="" referrerpolicy="no-referrer" />
+            <figcaption id="typing-figure-caption"></figcaption>
+          </figure>
+        </div>
+        <textarea id="typing-input" class="typing-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type the passage"></textarea>
+      </div>
+    </div>
+
     <div class="hud">
       <div class="pp-disabled-warning" id="pp-disabled-warning" hidden>
-        ⚠ PP generation disabled
+        &#9997; Typing only &mdash; trackers are off
       </div>
 <div class="task-timer" id="task-timer" hidden>
         ⏱ <span id="task-remaining"></span>
@@ -402,6 +447,7 @@
         <button id="weather" class="unlock-all" title="Temporary dev helper: cycle cloud cover between the live weather, clear, cloudy, and overcast.">
           sky: auto
         </button>
+        <button id="typing-open" class="settings" title="Read &amp; type to grow the forest" aria-label="Open typing panel">&#9997;</button>
         <button id="almanac" class="settings" title="Open almanac" aria-label="Open almanac">
           &#128214;
         </button>

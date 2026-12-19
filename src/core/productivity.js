@@ -38,10 +38,53 @@ export function mainDomainFromHost(domain) {
   return parts.length > 2 ? parts.slice(-2).join('.') : parts.join('.');
 }
 
+// Reading contributions — what you typed grew this forest. One entry per work
+// (an article title or a book title), with the sections you typed in it, the
+// PP it earned, and how many correct words you typed. Pure: returns a new
+// contributions object, never mutates `base`.
+//   reading: [{ title, source, url, sections: string[], pp, words }]
+export function addReadingContribution(base, { title, section = '', source = '', url = '', pp = 0, words = 0 } = {}) {
+  const cleanTitle = String(title ?? '').trim() || '(untitled reading)';
+  const gained = safePP(pp);
+  const wordCount = Math.max(0, Math.floor(Number(words) || 0));
+  const reading = Array.isArray(base?.reading) ? base.reading : [];
+  const existing = reading.find((r) => r.title === cleanTitle);
+  const sectionName = String(section ?? '').trim();
+  const merge = (r) => ({
+    ...r,
+    source: r.source || source,
+    url: r.url || url,
+    sections: sectionName && !r.sections.includes(sectionName) ? [...r.sections, sectionName] : r.sections,
+    pp: r.pp + gained,
+    words: r.words + wordCount,
+  });
+  const next = existing
+    ? reading.map((r) => (r === existing ? merge(r) : r))
+    : [...reading, merge({ title: cleanTitle, source, url, sections: [], pp: 0, words: 0 })];
+  return { ...(base ?? { focusPP: 0, domains: [], tasks: [] }), reading: next };
+}
+
 export function summarizeContributions(contributions) {
   const focusPP = safePP(contributions?.focusPP);
   const domainMap = new Map();
   const taskMap = new Map();
+  const readingEntries = [];
+  for (const entry of contributions?.reading ?? []) {
+    const pp = safePP(entry?.pp);
+    if (pp <= 0) continue;
+    readingEntries.push({
+      kind: 'reading',
+      label: String(entry?.title ?? '').trim() || '(untitled reading)',
+      pp,
+      words: Math.max(0, Math.floor(Number(entry?.words) || 0)),
+      sections: Array.isArray(entry?.sections) ? [...entry.sections] : [],
+      source: entry?.source ?? '',
+      url: entry?.url ?? '',
+    });
+  }
+  sortEntries(readingEntries);
+  const readingPP = readingEntries.reduce((sum, entry) => sum + entry.pp, 0);
+  const readingWords = readingEntries.reduce((sum, entry) => sum + entry.words, 0);
 
   for (const entry of contributions?.domains ?? []) {
     const pp = safePP(entry?.pp);
@@ -67,7 +110,7 @@ export function summarizeContributions(contributions) {
   const domainPP = domainEntries.reduce((sum, entry) => sum + entry.pp, 0);
   const taskPP = taskEntries.reduce((sum, entry) => sum + entry.pp, 0);
   const totalFocusPP = focusPP + domainPP;
-  const totalPP = totalFocusPP + taskPP;
+  const totalPP = totalFocusPP + taskPP + readingPP;
 
   return {
     hasHistory: contributions != null,
@@ -75,10 +118,13 @@ export function summarizeContributions(contributions) {
     focusPP,
     domainPP,
     taskPP,
+    readingPP,
+    readingWords,
     totalFocusPP,
     totalPP,
     domainEntries,
     taskEntries,
+    readingEntries,
     activityEntries: sortEntries([...domainEntries, ...taskEntries]),
   };
 }

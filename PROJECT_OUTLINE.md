@@ -31,6 +31,31 @@ button or `Alt+Shift+F`; normal new tabs stay normal.
 Newest first. Focused on what changed for the experience; deep technical
 plumbing is only noted when it gates further work.
 
+### 2026-12-18 — 3.0 begins: type to grow your forest
+
+Productive Forest and Starlight Meadow are merging. The best part of Starlight
+Meadow was reading books and Wikipedia by typing them, and the best part of
+Productive Forest is the forest, so now the typing grows the forest.
+
+- **A ✍ button opens a reading window** at the top of the screen, over the sky,
+  so the forest stays in view below. Pick any Wikipedia article (search, a
+  random one, or a quick topic) or a public-domain book: *The Odyssey*,
+  *Treasure Island*, *The Raven*, *The Music of Erich Zann*.
+- **Every word you type right grows something where you're looking.** Typos
+  show in red and don't count until you fix them. Roughly one long Wikipedia
+  article fills a forest. Typing always counts, even with the activity trackers
+  switched off, so you can make it a pure typing game.
+- **Your animals and plants remember what you read.** Each reward's "Grew from"
+  card now lists the books and articles you typed for that forest, in words.
+  Settings shows your lifetime words typed.
+- **The pictures came along.** Wikipedia articles show the section's picture
+  nearest the paragraph you're on.
+- **It remembers your place.** "Continue" picks up the exact paragraph you left.
+- **Click anything to read about it.** Every field-guide card (plants, animals,
+  stars, Messier objects) now has a "Type this article" button.
+- Under the hood: the project now lives in git (github.com/lunabeanie/productiveforest),
+  starting from 2.7 as the baseline.
+
 ### 2026-06-16 — Tracking only while the forest is open
 
 Productive Forest no longer tracks anything or grows in the background. The
@@ -317,6 +342,17 @@ sanding down rough edges rather than new content.
 ## Future Scope
 
 Where the project is headed from here, roughly in priority order:
+
+- **The 3.0 rehaul, in order.** (1) Typing as growth — *done, first pass*.
+  (2) A voxel renderer built alongside the 2D one behind a toggle: extrude the
+  existing pixel sprites into voxels, make the 360° ring a real circular
+  island, add bloom, god rays, fog, and shadows; put the sky on a dome first,
+  then real 3D stars. (3) Little witches and other NPCs; words you type shaping
+  what grows.
+- **Typing polish.** Starlight Meadow extras not ported yet: starred words and
+  glossary, the key guide, strict-case toggle, more books. Decide whether
+  passive tracking and typing should stack or be separate modes, and add typing
+  to the first-run tutorial.
 
 - **What to put around the walkable world.** Now that the forest wraps a full
   360°, the open question is what fills it. The leading idea is turning the menus

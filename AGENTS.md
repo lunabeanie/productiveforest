@@ -192,7 +192,59 @@ Stored separately:
   `focusPP` is idle-tracker/unattributed focus PP; `domains` stores full hostnames internally (the settings panel's "Your Productivity" card strips subdomains to the main domain for display); `tasks` accumulates PP per Task Mode activity name. Time is derived from PP via `PP_PER_MINUTE`, not tracked directly.
 - `battle-party` (`productive-forest:battle-party`): viewer-side only, an array of creature ids selected for the battle minigame (capped at 5). Owned by `newtab.js`, not the service worker; never affects core game state. See "Battle, Party & Animals Window".
 - `onboarding` (`productive-forest:onboarding`): viewer-side first-run flag (`loadOnboarding`/`saveOnboarding`/`subscribeOnboarding`). Marks whether the tutorial has been completed so it only auto-starts once. See "First-Run Onboarding".
+- `contributions`/`lifetime` also carry `reading: [{ title, source, url, sections: string[], pp, words }]` — one entry per typed work (article or book title), built by `addReadingContribution` in `src/core/productivity.js`. Older records without `reading` summarize fine.
+- `reading-progress` (`productive-forest:reading-progress`): viewer-side typing bookmarks (`loadReadingProgress`/`saveReadingProgress`). Shape `{ last: { kind: 'wiki'|'book', id }, works: { ['wiki:Title'|'book:id']: { section, para } } }`. Never affects core game state. See "Typing & Reading".
 - `research` (`productive-forest:research`): viewer-side research-journal progress (`loadResearch`/`saveResearch`/`subscribeResearch`). Shape `{ entries: { [category:itemKey]: { values, locked, completedAt } } }`. Never affects core game state. See "Research Journal & Busy Badges".
+
+## Typing & Reading
+
+Read a Wikipedia article or a public-domain book by typing it; every correctly
+typed word grows the forest. Ported from Starlight Meadow (its lane battle was
+left behind on purpose — typing is the engine, not a combat input).
+
+- **Rules — `src/typing/typing.js` (pure, tested in `test/typing.test.js`).**
+  `TYPING_PP_PER_CHAR = 0.5` (~40 WPM ≈ one focus-minute per minute; a forest
+  ≈ 700–1,400 words), `TYPING_STEPS_PER_WORD = 4` (immediate-spend cap per word),
+  `analyzePassage` (a word is finished once a Space ends it, or the passage's
+  last word reaches full length; case-insensitive unless `strict`),
+  `newlyCreditedWords(analysis, creditedSet)` (each correct word credited once,
+  worth its length + its trailing space), `charStates` (render states
+  ok/err/miss/cur/rem, 1:1 with the normalized passage), `splitTypedWords`
+  (an early Space stays inside the word as a typo), `wordsPerMinute`.
+- **Loaders — `src/reading/wiki.js`, `src/reading/books.js`.** Copied from
+  Starlight Meadow almost verbatim: `fetchWikipediaArticle(title)` (sections of
+  paragraphs + per-section images with `paraHint`, offline fallbacks),
+  `fetchRandomWikipediaArticle`, `PRESET_TOPICS`, `BOOKS` + `fetchBook(id)`
+  (Wikisource, parsed with `DOMParser` — page context only, never the SW).
+  Wikipedia/Wikisource APIs are called with `origin=*`, so no
+  `host_permissions` are needed.
+- **Panel — `src/newtab/typing-panel.js` + `#typing-dock` in `newtab.html`.**
+  Docked top-centre over the sky (so the forest it grows stays visible); hidden
+  while stargazing (`body.stargazing`). Chooser (continue / search / random /
+  preset topics / books) and reader (passage, section picker, skip, the section
+  picture nearest the current paragraph). A visually-hidden `<textarea>` captures
+  keys; paste/drop/Enter are blocked. It only reports credits via `onCredit`.
+- **Earning — `typing-earn` message → `typingEarn()` in `src/adapters/tracking.js`.**
+  `{ chars, words, title, section, source, url, focus }`. Typing **always earns**
+  (explicit effort, like Task Mode — independent of Focus Options), records the
+  reading on `contributions` + `lifetime`, then spends **immediately** with
+  `maxSteps: TYPING_STEPS_PER_WORD * words` and the `focus` window; leftover PP
+  banks and drips as usual. `MAX_TYPING_CHARS_PER_MESSAGE = 400` guards a bad
+  message. Dev preview (no SW) does the same locally in `creditTyping()` in
+  `newtab.js`. Tested in `test/typing-adapter.test.js` with a fake `chrome`.
+- **Focused growth.** `planNextStep(forest, { focus: { x, halfWidth } })` (and
+  `spend`/`earn` options) narrows plant/advance candidates to plots within the
+  window around `x` (same axis as `plot.x` and `renderer.getHeading()`, wrapped
+  via `wrappedDeltaX`). If nothing in view qualifies it falls back to the whole
+  ring, so a focused forest still completes. No focus = identical to before.
+  The page aims it with `renderer.getHeading()` and `renderer.getViewHalfWidth() * 0.85`.
+- **History surfaces.** Reward detail ("Grew from") shows a Typing stat and a
+  "Read" list in words; Settings → Your Productivity shows "words typed" and
+  readings first in the activity list. Research cards get a "✍ Type this
+  article" button (`onTypeArticle` on `createResearchView`, title from
+  `wikipediaTitle()` in `src/research/research.js`).
+- With both passive trackers off, `#pp-disabled-warning` now reads "Typing only —
+  trackers are off" (typing still grows the forest).
 
 ## Research Journal & Busy Badges
 

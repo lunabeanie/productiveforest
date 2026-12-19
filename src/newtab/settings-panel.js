@@ -51,10 +51,15 @@ export function createSettingsPanel({ overlay, closeButton, els, hasRuntime }) {
     els.prodFocusTime.textContent = summary.totalFocusPP >= 1 ? formatPPDuration(summary.totalFocusPP) : '—';
     els.prodTaskTime.textContent = summary.taskPP >= 1 ? formatPPDuration(summary.taskPP) : '—';
 
-    if (summary.activityEntries.length > 0) {
+    if (els.prodWordsTyped) {
+      els.prodWordsTyped.textContent = summary.readingWords > 0 ? summary.readingWords.toLocaleString() : '—';
+    }
+
+    const rows = [...summary.readingEntries, ...summary.activityEntries];
+    if (rows.length > 0) {
       els.prodActivities.hidden = false;
       els.prodActivityList.innerHTML = '';
-      for (const entry of summary.activityEntries) {
+      for (const entry of rows) {
         const row = document.createElement('div');
         row.className = 'prod-activity-row';
 
@@ -65,7 +70,9 @@ export function createSettingsPanel({ overlay, closeButton, els, hasRuntime }) {
 
         const time = document.createElement('span');
         time.className = 'prod-activity-time';
-        time.textContent = formatPPDuration(entry.pp);
+        time.textContent = entry.kind === 'reading'
+          ? `${entry.words.toLocaleString()} words`
+          : formatPPDuration(entry.pp);
 
         row.append(name, time);
         els.prodActivityList.appendChild(row);
